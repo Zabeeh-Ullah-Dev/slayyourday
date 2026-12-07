@@ -1,17 +1,25 @@
 /**
- * SlayYourDay — backend
- * Express + MongoDB (Mongoose) with a file-storage fallback.
+ * SlayYourDay — backend (Express, local dev / full deployment)
  *
  * Storage order:
- *  1. MongoDB, if MONGODB_URI is set and connects within 3s.
+ *  1. MongoDB, if MONGODB_URI is set and connects.
  *  2. Otherwise local JSON file (server/data.json) — the app works
- *     fully with no database server at all, which is how the demo runs.
+ *     fully with no database server at all, which is how the local demo runs.
  * The API is identical either way, so the frontend never cares.
+ *
+ * Points/streak/stats logic lives in server/lib.js and the MongoDB code in
+ * server/db.js — both are shared with the Vercel Serverless Functions
+ * (api/*.js), so every deployment calculates the same numbers.
+ * NOTE: the file fallback is local-only. On Vercel (serverless) there is no
+ * persistent filesystem, so api/*.js do NOT use it — they answer 503
+ * NO_DATABASE instead. See api/health.js.
  */
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const { todayStr, computeStats, validateNewGoal, newGoal } = require('./lib');
+const { ensureDb, listGoalsMongo, saveGoalMongo, removeGoalMongo } = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -20,71 +28,13 @@ const DATA_FILE = path.join(__dirname, 'data.json');
 app.use(cors());
 app.use(express.json());
 
-// ---------- helpers ----------
-const todayStr = (d = new Date()) => d.toISOString().slice(0, 10);
-const pointsFor = (g) => (g.completed ? 10 + Math.floor((g.minutes || 0) / 10) : 0);
-
-function computeStats(goals) {
-  const today = todayStr();
-  const todays = goals.filter((g) => g.createdDate === today);
-  const totalPoints = goals.reduce((s, g) => s + pointsFor(g), 0);
-  const completedCount = goals.filter((g) => g.completed).length;
-
-  // Streak: consecutive days (ending today, or yesterday if nothing done today yet)
-  // with at least one completed goal.
-  const doneDays = new Set(
-    goals.filter((g) => g.completed && g.completedDate).map((g) => g.completedDate)
-  );
-  let streak = 0;
-  const cursor = new Date();
-  if (!doneDays.has(todayStr(cursor))) cursor.setDate(cursor.getDate() - 1);
-  while (doneDays.has(todayStr(cursor))) {
-    streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-
-  // Weekly chart: last 7 days, points earned per day.
-  const weekly = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const day = todayStr(d);
-    const dayGoals = goals.filter((g) => g.completedDate === day);
-    weekly.push({
-      date: day,
-      label: d.toLocaleDateString('en-US', { weekday: 'short' }),
-      points: dayGoals.reduce((s, g) => s + pointsFor(g), 0),
-      completed: dayGoals.length,
-    });
-  }
-  const maxPoints = Math.max(10, ...weekly.map((w) => w.points));
-  return { today, totalPoints, completedCount, totalGoals: goals.length, streak, todays, weekly, maxPoints };
-}
-
 // ---------- storage: MongoDB if available, else file ----------
 let useMongo = false;
-let GoalModel = null;
-const mongoose = require('mongoose');
 
 async function initStorage() {
-  const uri = process.env.MONGODB_URI;
-  if (!uri) {
-    console.log('No MONGODB_URI set — using local file storage (server/data.json).');
-    return;
-  }
-  try {
-    await mongoose.connect(uri, { serverSelectionTimeoutMS: 3000 });
-    const schema = new mongoose.Schema({
-      subject: String, task: String, minutes: Number,
-      completed: { type: Boolean, default: false },
-      createdDate: String, completedDate: String,
-    }, { timestamps: true });
-    GoalModel = mongoose.model('Goal', schema);
-    useMongo = true;
-    console.log('Connected to MongoDB.');
-  } catch (err) {
-    console.log('MongoDB unavailable (' + err.message + ') — using local file storage.');
-  }
+  useMongo = await ensureDb();
+  if (useMongo) console.log('Connected to MongoDB.');
+  else console.log('MongoDB unavailable or not configured — using local file storage (server/data.json).');
 }
 
 function readFileGoals() {
@@ -96,18 +46,13 @@ function readFileGoals() {
 function writeFileGoals(goals) {
   fs.writeFileSync(DATA_FILE, JSON.stringify({ goals }, null, 2));
 }
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 async function listGoals() {
-  if (useMongo) return (await GoalModel.find().sort({ createdDate: -1 }).lean())
-    .map((g) => ({ ...g, id: g._id.toString() }));
+  if (useMongo) return listGoalsMongo();
   return readFileGoals();
 }
 async function saveGoal(goal) {
-  if (useMongo) {
-    const doc = await GoalModel.findByIdAndUpdate(goal.id, goal, { new: true, upsert: true });
-    return { ...doc.toObject(), id: doc._id.toString() };
-  }
+  if (useMongo) return saveGoalMongo(goal);
   const goals = readFileGoals();
   const i = goals.findIndex((g) => g.id === goal.id);
   if (i >= 0) goals[i] = goal; else goals.unshift(goal);
@@ -115,7 +60,7 @@ async function saveGoal(goal) {
   return goal;
 }
 async function removeGoal(id) {
-  if (useMongo) { await GoalModel.findByIdAndDelete(id); return; }
+  if (useMongo) { await removeGoalMongo(id); return; }
   writeFileGoals(readFileGoals().filter((g) => g.id !== id));
 }
 
@@ -129,15 +74,9 @@ app.get('/api/goals', async (req, res) => {
 });
 
 app.post('/api/goals', async (req, res) => {
-  const { subject, task, minutes } = req.body;
-  if (!subject || !task || !minutes || Number(minutes) <= 0) {
-    return res.status(400).json({ error: 'subject, task and a minutes target (> 0) are required.' });
-  }
-  const goal = {
-    id: newId(), subject: String(subject).trim(), task: String(task).trim(),
-    minutes: Number(minutes), completed: false, createdDate: todayStr(), completedDate: null,
-  };
-  res.status(201).json(await saveGoal(goal));
+  const err = validateNewGoal(req.body);
+  if (err) return res.status(400).json({ error: err });
+  res.status(201).json(await saveGoal(newGoal(req.body)));
 });
 
 app.put('/api/goals/:id', async (req, res) => {

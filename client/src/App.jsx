@@ -41,7 +41,8 @@ function computeStats(goals) {
   };
 }
 
-// ---------- Storage 1: Express backend (local dev / full deployment) ----------
+// ---------- Storage 1: backend API — Vercel Serverless Functions on the live
+// site (same-origin /api/*), Express in local dev. Same endpoints either way. ----------
 const serverApi = {
   async goals(params = '') {
     const r = await fetch('/api/goals' + params);
@@ -74,7 +75,7 @@ const serverApi = {
   },
 };
 
-// ---------- Storage 2: localStorage (Vercel static demo — no backend needed) ----------
+// ---------- Storage 2: localStorage (demo mode — no backend / no database) ----------
 const LS_KEY = 'slayyourday-goals-v1';
 const localApi = {
   load() {
@@ -156,12 +157,19 @@ export default function App() {
   };
 
   useEffect(() => {
-    // Detect the backend once on load (2.5s timeout). On Vercel's static
-    // hosting there is no Express server, so we switch to localStorage.
+    // Detect the backend once on load (2.5s timeout). The same-origin
+    // /api/* is served by Vercel Serverless Functions when deployed, or by
+    // the Express server in local dev. If there is no backend — or the
+    // serverless backend reports storage "none" (no MONGODB_URI set) — we
+    // switch to localStorage demo mode.
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 2500);
     fetch('/api/health', { signal: ctrl.signal })
-      .then((r) => { if (!r.ok) throw new Error('no backend'); })
+      .then(async (r) => {
+        if (!r.ok) throw new Error('no backend');
+        const data = await r.json().catch(() => ({}));
+        if (data.storage === 'none') throw new Error('no database');
+      })
       .catch(() => { modeRef.current = 'local'; setMode('local'); })
       .finally(() => { clearTimeout(timer); refresh(); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -221,7 +229,7 @@ export default function App() {
       </header>
 
       {mode === 'local' && (
-        <div className="demo-banner">💾 Demo mode — no backend detected, so your goals are saved in this browser (localStorage). Run the Express backend locally to use the server + MongoDB instead.</div>
+        <div className="demo-banner">💾 Demo mode — no live backend detected, so your goals are saved in this browser (localStorage). Add a MONGODB_URI in Vercel (see README) to switch on the persistent serverless backend, or run the Express backend locally to use the server + MongoDB instead.</div>
       )}
       {toast && <div className="toast">{toast}</div>}
       {error && <div className="error">{error}</div>}
@@ -310,7 +318,7 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        <p>SlayYourDay — built for SLAY HACKS 2026 by Zabeeh Ullah • React + Express + MongoDB (with file-storage fallback) • On Vercel it runs in demo mode with localStorage, no backend needed.</p>
+        <p>SlayYourDay — built for SLAY HACKS 2026 by Zabeeh Ullah • React + Express + MongoDB • On Vercel the backend runs as Serverless Functions (add MONGODB_URI for persistent data, otherwise demo mode with localStorage).</p>
       </footer>
     </div>
   );

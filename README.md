@@ -26,16 +26,23 @@ that with tiny, clear daily goals and instant rewards.
 
 - **Frontend:** React 18 + Vite (no extra chart library — the weekly chart is
   plain CSS bars)
-- **Backend:** Node.js + Express, REST API in `server/index.js`
+- **Backend (local):** Node.js + Express, REST API in `server/index.js`
+- **Backend (live on Vercel):** Vercel Serverless Functions in `api/` — the
+  same endpoints, reusing the exact same logic (`server/lib.js` for points /
+  streaks / stats, `server/db.js` for MongoDB)
 - **Database:** MongoDB via Mongoose **when available**. If no `MONGODB_URI`
-  is set, or MongoDB can't be reached, the server automatically falls back to
-  local JSON file storage (`server/data.json`) — the app works fully with
-  just `npm install` and `npm run dev`, no database server needed.
-- **Vercel demo mode:** the frontend also works as a standalone static site —
-  if no backend is detected it saves goals in the browser with localStorage,
-  so the live Vercel demo needs no server or database at all.
+  is set, or MongoDB can't be reached, the Express server automatically falls
+  back to local JSON file storage (`server/data.json`) — the app works fully
+  with just `npm install` and `npm run dev`, no database server needed.
+  On Vercel there is no persistent filesystem, so the serverless API does
+  **not** use file storage: without a database it honestly reports
+  `storage: "none"` on `/api/health` and returns `503 NO_DATABASE` for data
+  endpoints, and the frontend switches to demo mode (below).
+- **Demo mode:** if no backend / no database is detected, the frontend saves
+  goals in the browser with localStorage, so the site always works — it just
+  doesn't sync across devices in demo mode.
 
-## Deploy it live on Vercel 🚀 (no backend needed)
+## Deploy it live on Vercel 🚀 (frontend + serverless backend)
 
 1. Push this folder to GitHub (see below).
 2. On [vercel.com](https://vercel.com) click **Add New → Project → Import**
@@ -43,13 +50,38 @@ that with tiny, clear daily goals and instant rewards.
 3. Leave the **Root Directory as the repo root** — `vercel.json` already sets
    the build command (`npm --prefix client install && npm --prefix client run build`),
    the output directory (`client/dist`) and the Vite framework preset.
-4. **No environment variables are needed** for the demo. Click **Deploy**.
+   ⚠️ Do **not** set the Root Directory to `client` — the `api/` serverless
+   functions live at the repo root and would be skipped.
+4. Click **Deploy**. Without any env vars the site works in demo mode
+   (goals in localStorage, per browser).
 5. Open your `*.vercel.app` URL — add a goal, check it off, and watch the
-   points and streak update. (Goals live in that browser's localStorage, so
-   they are per-device in demo mode.)
+   points and streak update.
 
-> Alternative: set the Vercel **Root Directory to `client`** instead — the
-> `client/vercel.json` then applies and the same Vite build runs.
+### Turn on the persistent live backend (MongoDB Atlas, free tier)
+
+Demo mode is fine for a quick look, but goals only live in one browser. For
+a real shared backend:
+
+1. Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/atlas)
+   (free M0 tier): **Create → Shared (M0) → pick a region → Create**.
+2. In Atlas: **Database Access → Add New Database User** (username +
+   password, read/write on any database), then **Network Access → Add IP
+   Address → Allow Access from Anywhere (`0.0.0.0/0`)** — Vercel's IPs
+   change, so Atlas needs this for the serverless functions to connect.
+3. **Database → Connect → Drivers → copy the connection string** — it looks
+   like `mongodb+srv://<username>:<password>@<cluster>.mongodb.net/slayyourday?retryWrites=true&w=majority`
+   (replace `<username>` / `<password>`, keep the database name
+   `slayyourday`).
+4. In Vercel: **Project → Settings → Environment Variables → add
+   `MONGODB_URI` = that connection string** (Production + Preview), then
+   **Deployments → Redeploy** so the new variable is picked up.
+5. Open the site — the demo banner should be gone, and goals now persist in
+   MongoDB for every device. Check it with `GET https://<your-app>.vercel.app/api/health`
+   → `"storage": "mongodb"`.
+
+> What Zabeeh still needs to do himself: create the Atlas account/cluster
+> and paste the `MONGODB_URI` into Vercel — the code is ready, but the
+> database credentials are his. Without them the site still works, in demo mode.
 
 ## How to run it locally
 
@@ -98,6 +130,12 @@ git push -u origin main
 
 ## API
 
+Same endpoints on every deployment — Express locally, Vercel Serverless
+Functions live. `GET /api/health` reports the active storage:
+`"mongodb"`, `"file"` (Express only) or `"none"` (serverless, no database —
+demo mode). Data endpoints return `503 {code: "NO_DATABASE"}` on Vercel
+when no `MONGODB_URI` is set.
+
 | Method | Endpoint | What it does |
 | ------ | -------- | ------------ |
 | GET | `/api/health` | Server status + active storage |
@@ -112,15 +150,24 @@ git push -u origin main
 
 ```
 slayyourday/
+├── api/                    # Vercel Serverless Functions (live backend)
+│   ├── health.js           # GET /api/health
+│   ├── goals.js            # GET/POST /api/goals
+│   ├── goals/[id].js       # PUT/DELETE /api/goals/:id
+│   ├── goals/[id]/toggle.js# PATCH /api/goals/:id/toggle
+│   ├── stats.js            # GET /api/stats
+│   └── _helpers.js         # Shared CORS / body / NO_DATABASE helpers (not a route)
 ├── client/                 # React + Vite frontend
 │   ├── src/App.jsx         # Dashboard, goals, weekly chart, localStorage fallback
 │   └── src/App.css         # All styling (responsive, mobile-friendly)
 ├── server/
-│   ├── index.js            # Express API + MongoDB/file storage
+│   ├── lib.js              # Shared points/streak/stats logic (Express + serverless)
+│   ├── db.js               # Shared MongoDB access (cached Mongoose connection)
+│   ├── index.js            # Express API + MongoDB/file storage (local dev)
 │   └── data.json           # Local goals data (created on first run)
 ├── screenshots/
 │   └── dashboard.png       # Dashboard screenshot
-├── vercel.json             # Vercel config (builds client/ as a static site)
+├── vercel.json             # Vercel config (builds client/, deploys api/ as functions)
 └── README.md
 ```
 

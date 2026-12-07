@@ -1,1 +1,1 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","buildCommand":"npm --prefix client install && npm --prefix client run build","framework":"vite","outputDirectory":"client/dist"}
+{"$schema":"https://openapi.vercel.sh/vercel.json","buildCommand":"npm --prefix client install && npm --prefix client run build","framework":"vite","installCommand":"npm install","outputDirectory":"client/dist"}
