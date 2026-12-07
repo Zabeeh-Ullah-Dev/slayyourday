@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 const SUBJECTS = ['Math', 'Programming', 'English', 'Science', 'Other'];
-const SUBJECT_EMOJI = { Math: '🧮', Programming: '💻', English: '📖', Science: '🔬', Other: '✨' };
 
 const todayStr = (d = new Date()) => d.toISOString().slice(0, 10);
 const pointsFor = (g) => (g.completed ? 10 + Math.floor((g.minutes || 0) / 10) : 0);
@@ -182,11 +181,11 @@ export default function App() {
     try {
       if (editing) {
         await api().update(editing.id, { subject, task, minutes });
-        flash('Goal updated ✏️');
+        flash('Goal updated');
         setEditing(null);
       } else {
         await api().create({ subject, task, minutes });
-        flash('Goal added — go slay it! 🔥');
+        flash('Goal added');
       }
       setTask('');
       setMinutes(30);
@@ -196,7 +195,7 @@ export default function App() {
 
   const toggle = async (g) => {
     const updated = await api().toggle(g.id);
-    if (updated.completed) flash(`+${pointsFor(updated)} points! You slayed "${updated.task}" 🎉`);
+    if (updated.completed) flash(`+${pointsFor(updated)} points`);
     refresh();
   };
 
@@ -220,16 +219,15 @@ export default function App() {
 
   return (
     <div className="page">
-      <header className="hero">
+      <header className="header">
         <div>
-          <h1>🔥 SlayYourDay</h1>
-          <p className="tagline">Set a study goal. Check it off. Earn points. Keep the streak alive.</p>
+          <h1><span className="logo-mark">S</span>SlayYourDay</h1>
+          <p className="tagline">Set a study goal. Check it off. Earn points. Keep the streak alive</p>
         </div>
-        <div className="hero-badge">Beginner friendly • No sign-up • Free</div>
       </header>
 
       {mode === 'local' && (
-        <div className="demo-banner">💾 Demo mode — no live backend detected, so your goals are saved in this browser (localStorage). Add a MONGODB_URI in Vercel (see README) to switch on the persistent serverless backend, or run the Express backend locally to use the server + MongoDB instead.</div>
+        <div className="demo-banner">Demo mode — no live backend detected, so your goals are saved in this browser (localStorage). Add a MONGODB_URI in Vercel (see README) to switch on the persistent serverless backend, or run the Express backend locally to use the server + MongoDB instead.</div>
       )}
       {toast && <div className="toast">{toast}</div>}
       {error && <div className="error">{error}</div>}
@@ -237,24 +235,21 @@ export default function App() {
 
       {stats && (
         <section className="stats">
-          <div className="stat-card points"><span className="stat-label">Total points</span><span className="stat-value">⭐ {stats.totalPoints}</span><span className="stat-sub">{stats.completedCount} goals slayed overall</span></div>
-          <div className="stat-card streak"><span className="stat-label">Current streak</span><span className="stat-value">🔥 {stats.streak} {stats.streak === 1 ? 'day' : 'days'}</span><span className="stat-sub">Complete a goal every day to keep it going</span></div>
-          <div className="stat-card today"><span className="stat-label">Today</span><span className="stat-value">{doneToday}/{todays.length} done</span><span className="stat-sub">{minutesDone} of {minutesTarget} minutes studied</span></div>
-          <div className="stat-card progress-card">
-            <span className="stat-label">Today's progress — {todayProgress}%</span>
-            <div className="progress"><div className="progress-fill" style={{ width: todayProgress + '%' }} /></div>
-            <span className="stat-sub">Every completed goal earns 10 points + 1 point per 10 minutes.</span>
-          </div>
+          <div className="stat-card"><span className="stat-label">Total points</span><span className="stat-value">{stats.totalPoints}</span><span className="stat-sub">{stats.completedCount} goals completed</span></div>
+          <div className="stat-card streak-card"><span className="stat-label">Current streak</span><span className="stat-value accent">{stats.streak} {stats.streak === 1 ? 'day' : 'days'}</span><span className="stat-sub">Complete a goal every day to keep it going</span></div>
+          <div className="stat-card"><span className="stat-label">Today</span><span className="stat-value">{doneToday}/{todays.length} done</span><span className="stat-sub">{minutesDone} of {minutesTarget} minutes studied</span></div>
+          <div className="stat-card"><span className="stat-label">Today's progress</span><span className="stat-value">{todayProgress}%</span><span className="stat-sub">10 points per goal, plus 1 per 10 minutes</span></div>
         </section>
       )}
 
       <main className="grid">
         <section className="card form-card">
-          <h2>{editing ? '✏️ Edit goal' : '➕ Add a daily study goal'}</h2>
+          <h2>{editing ? 'Edit goal' : 'Add a daily study goal'}</h2>
+          <p className="section-sub">Small goals win streaks — start with 25–30 minutes</p>
           <form onSubmit={submit}>
             <label>Subject
               <select value={subject} onChange={(e) => setSubject(e.target.value)}>
-                {SUBJECTS.map((s) => <option key={s} value={s}>{SUBJECT_EMOJI[s]} {s}</option>)}
+                {SUBJECTS.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </label>
             <label>What will you study?
@@ -266,34 +261,34 @@ export default function App() {
             <button className="btn-primary" type="submit">{editing ? 'Save changes' : 'Add goal'}</button>
             {editing && <button className="btn-ghost" type="button" onClick={() => { setEditing(null); setTask(''); }}>Cancel edit</button>}
           </form>
-          <p className="hint">💡 Tip: small goals win streaks. Start with 25–30 minutes.</p>
         </section>
 
         <section className="card goals-card">
           <div className="goals-head">
-            <h2>📋 Today's goals</h2>
+            <h2>Today's goals</h2>
             <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter by subject">
               <option value="All">All subjects</option>
               {SUBJECTS.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
           {shown.length === 0 ? (
-            <p className="muted">No goals here yet. Add your first goal and slay your day! 🚀</p>
+            <div className="empty-state">
+              <p className="muted">No goals yet. Add your first goal above</p>
+            </div>
           ) : (
             <ul className="goal-list">
               {shown.map((g) => (
                 <li key={g.id} className={g.completed ? 'goal done' : 'goal'}>
                   <button className="check" onClick={() => toggle(g)} aria-label={g.completed ? 'Mark as not done' : 'Mark as done'}>
-                    {g.completed ? '✅' : '⬜'}
+                    <span className="check-mark">✓</span>
                   </button>
                   <div className="goal-body">
                     <span className="goal-task">{g.task}</span>
-                    <span className="goal-meta">{SUBJECT_EMOJI[g.subject] || '✨'} {g.subject} • ⏱ {g.minutes} min • {g.completed ? `+${pointsFor(g)} pts` : `${pointsFor({ ...g, completed: true })} pts when done`}</span>
-                    <div className="goal-bar"><div style={{ width: g.completed ? '100%' : '0%' }} /></div>
+                    <span className="goal-meta">{g.subject} · {g.minutes} min · <span className="pts">{g.completed ? `+${pointsFor(g)} pts` : `${pointsFor({ ...g, completed: true })} pts when done`}</span></span>
                   </div>
                   <div className="goal-actions">
-                    <button onClick={() => startEdit(g)} aria-label="Edit goal">✏️</button>
-                    <button onClick={async () => { await api().remove(g.id); flash('Goal deleted'); refresh(); }} aria-label="Delete goal">🗑️</button>
+                    <button onClick={() => startEdit(g)} aria-label="Edit goal">Edit</button>
+                    <button onClick={async () => { await api().remove(g.id); flash('Goal deleted'); refresh(); }} aria-label="Delete goal">Delete</button>
                   </div>
                 </li>
               ))}
@@ -302,18 +297,18 @@ export default function App() {
         </section>
 
         <section className="card chart-card">
-          <h2>📊 This week</h2>
-          <p className="muted">Points earned each day — complete goals to grow your bars.</p>
+          <h2>This week</h2>
+          <p className="section-sub">Points earned each day</p>
           <div className="chart">
             {stats?.weekly.map((d) => (
-              <div key={d.date} className="bar-col">
+              <div key={d.date} className={'bar-col' + (d.date === stats.today ? ' today' : '')}>
                 <span className="bar-value">{d.points}</span>
                 <div className="bar-track"><div className="bar-fill" style={{ height: Math.max(d.points ? 8 : 2, (d.points / (stats.maxPoints || 10)) * 100) + '%' }} title={`${d.date}: ${d.points} points, ${d.completed} goals`} /></div>
                 <span className="bar-label">{d.label}</span>
               </div>
             ))}
           </div>
-          <p className="hint">🔥 Streak rule: finish at least one goal on consecutive days. Miss a day and the streak restarts — that's the game.</p>
+          <p className="hint">Streak rule: finish at least one goal on consecutive days. Miss a day and the streak restarts.</p>
         </section>
       </main>
 

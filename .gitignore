@@ -2,3 +2,6 @@ node_modules/
 dist/
 server/data.json
 *.log
+.env
+.env.*
+!.env.example
