@@ -1,0 +1,1 @@
+{"dependencies":{"cors":"^2.8.5","express":"^4.19.2","mongoose":"^8.5.0"},"description":"SlayYourDay backend — Express + MongoDB (Mongoose) with file-storage fallback","main":"index.js","name":"slayyourday-server","scripts":{"dev":"node index.js","start":"node index.js"},"version":"1.0.0"}
