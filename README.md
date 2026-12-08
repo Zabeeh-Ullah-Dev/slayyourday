@@ -90,7 +90,7 @@ a real shared backend:
 ### AI study plan (Google Gemini, free tier)
 
 The "AI study plan" section calls `POST /api/ai-plan`, which asks Google
-Gemini (`gemini-2.0-flash`) to build a day-by-day study plan from your subject,
+Gemini (`gemini-3.8-flash`) to build a day-by-day study plan from your subject,
 goal, exam date and minutes per day, and returns it as JSON
 `{ plan: [{day, title, tasks: [], minutes}], tip }`. The plan is shown on the
 page only — it is not saved to the database.
