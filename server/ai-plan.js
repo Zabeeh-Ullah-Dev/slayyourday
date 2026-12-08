@@ -58,6 +58,11 @@ function parsePlanJson(text) {
 
 function validatePlan(data, days) {
   if (!data || typeof data !== 'object') throw new Error('AI returned an invalid plan.');
+  if (data.not_a_study_topic) {
+    const err = new Error('That does not look like a study topic. Please enter something you want to learn, e.g. React hooks or Calculus.');
+    err.status = 400;
+    throw err;
+  }
   if (!Array.isArray(data.plan) || data.plan.length === 0) throw new Error('AI returned an empty plan.');
   const plan = data.plan.slice(0, days).map((d, i) => ({
     day: Number(d.day) || i + 1,
@@ -94,7 +99,9 @@ async function generateAiPlan(body, fetchFn = fetch) {
     `Goal: ${goal}`,
     examDate ? `Exam date: ${examDate}` : 'No exam date given.',
     `Study time available: ${minutesPerDay} minutes per day, for ${days} day(s).`,
-    'Reply with JSON ONLY, no other text, in exactly this shape:',
+    'First, check the goal is a real study topic — something a student can actually learn or revise (a subject, a skill, a chapter, an exam topic).',
+    'If it is NOT a study topic — for example a place or country, a person, a random word, gibberish, or something unrelated to studying — do NOT invent a plan for it. Reply with JSON ONLY: {"not_a_study_topic": true}',
+    'If it IS a study topic, reply with JSON ONLY, no other text, in exactly this shape:',
     '{"plan": [{"day": 1, "title": "short title", "tasks": ["task 1", "task 2"], "minutes": 30}], "tip": "one short study tip"}',
     'Keep tasks concrete and specific to the subject and goal. Minutes per day should add up to about the available minutes.',
   ].join('\n');
@@ -140,6 +147,7 @@ async function generateAiPlan(body, fetchFn = fetch) {
     if (!text) return { status: 502, body: { error: 'Gemini returned an empty response. No plan was generated.' } };
     return { status: 200, body: validatePlan(parsePlanJson(text), days) };
   } catch (e) {
+    if (e.status === 400) return { status: 400, body: { error: e.message } };
     return { status: 502, body: { error: 'Gemini returned a plan that could not be read: ' + e.message } };
   }
 }
