@@ -4,7 +4,7 @@
  */
 const { setCors, send, requireDb } = require('../../_helpers');
 const { todayStr } = require('../../../server/lib');
-const { listGoalsMongo, saveGoalMongo } = require('../../../server/db');
+const { listGoalsMongo, saveGoalMongo, updateAppStateMongo } = require('../../../server/db');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;
@@ -17,7 +17,18 @@ module.exports = async (req, res) => {
     if (!goal) return send(res, 404, { error: 'Goal not found.' });
     goal.completed = !goal.completed;
     goal.completedDate = goal.completed ? todayStr() : null;
-    return send(res, 200, await saveGoalMongo(goal));
+    const saved = await saveGoalMongo(goal);
+    // Sync the matching active plan task, as server.ts does.
+    await updateAppStateMongo((state) => {
+      if (!state.activePlan) return;
+      const lower = goal.task.toLowerCase();
+      for (const day of state.activePlan.days) {
+        for (const task of day.tasks) {
+          if (task.text.toLowerCase() === lower) task.completed = goal.completed;
+        }
+      }
+    });
+    return send(res, 200, saved);
   } catch (e) {
     console.error(e);
     return send(res, 500, { error: 'Server error: ' + e.message });

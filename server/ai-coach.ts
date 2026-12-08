@@ -11,7 +11,7 @@ import type {
 } from './study-logic';
 import { newId } from './study-logic';
 
-const MODEL_NAME = 'gemini-4-hydrogen';
+const MODEL_NAME = 'gemini-3.5-flash-lite';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

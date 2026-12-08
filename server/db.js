@@ -84,9 +84,66 @@ async function removeGoalMongo(id) {
   await getGoalModel().deleteOne({ id });
 }
 
+/**
+ * AppState — the newer plan/focus/quiz state (activePlan, focusSessions,
+ * quizzes) as ONE MongoDB document {_id: 'main'}. Goals stay in the Goal
+ * collection above (the existing api/goals functions use it). The refactor's
+ * server/store.ts kept this state in server/data.json, which cannot persist
+ * on Vercel serverless, so the serverless functions use this instead.
+ */
+function appStateSchema() {
+  return new mongoose.Schema({
+    _id: { type: String, default: 'main' },
+    activePlan: { type: mongoose.Schema.Types.Mixed, default: null },
+    focusSessions: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    quizzes: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  }, { timestamps: true });
+}
+
+function getAppStateModel() {
+  if (cached.appStateModel) return cached.appStateModel;
+  cached.appStateModel = mongoose.models.AppState || mongoose.model('AppState', appStateSchema());
+  return cached.appStateModel;
+}
+
+async function loadAppStateMongo() {
+  const doc = await getAppStateModel().findById('main').lean();
+  if (!doc) return { activePlan: null, focusSessions: [], quizzes: [] };
+  return {
+    activePlan: doc.activePlan || null,
+    focusSessions: Array.isArray(doc.focusSessions) ? doc.focusSessions : [],
+    quizzes: Array.isArray(doc.quizzes) ? doc.quizzes : [],
+  };
+}
+
+async function saveAppStateMongo(state) {
+  const Model = getAppStateModel();
+  await Model.findByIdAndUpdate(
+    'main',
+    {
+      activePlan: state.activePlan || null,
+      focusSessions: state.focusSessions || [],
+      quizzes: state.quizzes || [],
+    },
+    { new: true, upsert: true, setDefaultsOnInsert: true }
+  );
+}
+
+/**
+ * Mutate the AppState doc atomically-ish: load, run mutator, save, return
+ * the mutator's result plus the new state. Goals are NOT in this doc — see
+ * listGoalsMongo/saveGoalMongo/removeGoalMongo above.
+ */
+async function updateAppStateMongo(mutator) {
+  const state = await loadAppStateMongo();
+  const result = mutator(state);
+  await saveAppStateMongo(state);
+  return { state, result };
+}
+
 const NO_DATABASE = {
   error: 'No database configured. Add a MONGODB_URI environment variable (MongoDB Atlas) to enable the live backend — without it, this site runs in demo mode and saves goals in your browser instead.',
   code: 'NO_DATABASE',
 };
 
-module.exports = { ensureDb, getGoalModel, listGoalsMongo, saveGoalMongo, removeGoalMongo, NO_DATABASE };
+module.exports = { ensureDb, getGoalModel, listGoalsMongo, saveGoalMongo, removeGoalMongo, loadAppStateMongo, saveAppStateMongo, updateAppStateMongo, NO_DATABASE };
