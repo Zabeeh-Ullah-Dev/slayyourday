@@ -129,6 +129,15 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState('server'); // 'server' | 'local'
+  // AI study plan
+  const [aiSubject, setAiSubject] = useState('Programming');
+  const [aiGoal, setAiGoal] = useState('');
+  const [aiExamDate, setAiExamDate] = useState('');
+  const [aiMinutes, setAiMinutes] = useState(30);
+  const [aiPlan, setAiPlan] = useState(null);
+  const [aiTip, setAiTip] = useState('');
+  const [aiError, setAiError] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
   const modeRef = useRef('server');
   const api = () => (modeRef.current === 'local' ? localApi : serverApi);
 
@@ -205,6 +214,29 @@ export default function App() {
     setTask(g.task);
     setMinutes(g.minutes);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const generatePlan = async (e) => {
+    e.preventDefault();
+    setAiLoading(true);
+    setAiError('');
+    setAiPlan(null);
+    setAiTip('');
+    try {
+      const r = await fetch('/api/ai-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subject: aiSubject, goal: aiGoal, examDate: aiExamDate, minutesPerDay: aiMinutes }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || 'Could not generate a plan');
+      setAiPlan(data.plan || []);
+      setAiTip(data.tip || '');
+    } catch (err) {
+      setAiError(err.message);
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const todays = useMemo(() => goals.filter((g) => g.createdDate === (stats?.today || '')), [goals, stats]);
@@ -311,6 +343,46 @@ export default function App() {
           <p className="hint">Streak rule: finish at least one goal on consecutive days. Miss a day and the streak restarts.</p>
         </section>
       </main>
+
+      <section className="card ai-card">
+        <h2>AI study plan</h2>
+        <p className="section-sub">Tell the AI coach what you want to learn and it builds a day-by-day plan</p>
+        <form onSubmit={generatePlan}>
+          <div className="ai-form">
+            <label>Subject
+              <select value={aiSubject} onChange={(e) => setAiSubject(e.target.value)}>
+                {SUBJECTS.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+            <label>Minutes per day
+              <input type="number" min="5" max="480" step="5" value={aiMinutes} onChange={(e) => setAiMinutes(Number(e.target.value))} required />
+            </label>
+            <label>What do you want to learn?
+              <input value={aiGoal} onChange={(e) => setAiGoal(e.target.value)} placeholder="e.g. Learn React hooks and build a small app" required maxLength={200} />
+            </label>
+            <label>Exam date (optional)
+              <input type="date" value={aiExamDate} onChange={(e) => setAiExamDate(e.target.value)} />
+            </label>
+          </div>
+          <button className="btn-primary ai-btn" type="submit" disabled={aiLoading}>{aiLoading ? 'Generating your plan…' : aiPlan ? 'Generate again' : 'Generate plan'}</button>
+        </form>
+        {aiError && <div className="error">{aiError}</div>}
+        {aiPlan && (
+          <div className="ai-plan">
+            <ol className="ai-plan-list">
+              {aiPlan.map((d) => (
+                <li key={d.day} className="ai-day">
+                  <div className="ai-day-head"><span className="ai-day-num">Day {d.day}</span><span className="ai-day-title">{d.title}</span><span className="ai-day-min">{d.minutes} min</span></div>
+                  <ul className="ai-tasks">
+                    {d.tasks.map((t, i) => <li key={i}>{t}</li>)}
+                  </ul>
+                </li>
+              ))}
+            </ol>
+            {aiTip && <p className="hint">Tip: {aiTip}</p>}
+          </div>
+        )}
+      </section>
 
       <footer className="footer">
         <p>SlayYourDay — built for SLAY HACKS 2026 by Zabeeh Ullah • React + Express + MongoDB • On Vercel the backend runs as Serverless Functions (add MONGODB_URI for persistent data, otherwise demo mode with localStorage).</p>

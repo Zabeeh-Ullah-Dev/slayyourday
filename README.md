@@ -21,6 +21,10 @@ that with tiny, clear daily goals and instant rewards.
 4. **Watch the dashboard** — today's goals, total points, current streak,
    progress bar, and a weekly points chart (last 7 days).
 5. **Manage goals** — edit or delete any goal, and filter today's list by subject.
+6. **AI study plan** — tell the AI coach your subject, what you want to learn,
+   your exam date (optional) and minutes per day, and it generates a day-by-day
+   study plan with a tip, using Google Gemini. See "AI study plan (Gemini)"
+   below.
 
 ## Tech stack
 
@@ -82,6 +86,28 @@ a real shared backend:
 > What Zabeeh still needs to do himself: create the Atlas account/cluster
 > and paste the `MONGODB_URI` into Vercel — the code is ready, but the
 > database credentials are his. Without them the site still works, in demo mode.
+
+### AI study plan (Google Gemini, free tier)
+
+The "AI study plan" section calls `POST /api/ai-plan`, which asks Google
+Gemini (`gemini-2.0-flash`) to build a day-by-day study plan from your subject,
+goal, exam date and minutes per day, and returns it as JSON
+`{ plan: [{day, title, tasks: [], minutes}], tip }`. The plan is shown on the
+page only — it is not saved to the database.
+
+To turn it on:
+
+1. Get a free API key at [Google AI Studio](https://aistudio.google.com)
+   (**Get API Key → Create API Key** — the free tier is enough for this).
+2. In Vercel: **Project → Settings → Environment Variables → add
+   `GEMINI_API_KEY` = that key** (Production + Preview), then
+   **Deployments → Redeploy**.
+3. Locally, run with `GEMINI_API_KEY="your-key" npm run dev` (or put it in
+   a local `.env` file — never commit `.env` to GitHub; it is gitignored).
+
+Without a key the endpoint honestly returns `503 {code: "NO_AI_KEY"}` and the
+button shows that message — it never invents a fake plan. If Gemini itself
+errors, its status is passed through honestly.
 
 ## How to run it locally
 
@@ -145,6 +171,7 @@ when no `MONGODB_URI` is set.
 | PATCH | `/api/goals/:id/toggle` | Check off / un-check a goal (awards points, updates streak) |
 | DELETE | `/api/goals/:id` | Delete a goal |
 | GET | `/api/stats` | Total points, streak, today's goals, weekly chart data |
+| POST | `/api/ai-plan` | AI study plan — `{subject, goal, examDate?, minutesPerDay?, days?}` → `{plan: [{day, title, tasks: [], minutes}], tip}`; `503 NO_AI_KEY` when `GEMINI_API_KEY` is not set |
 
 ## Project structure
 
@@ -156,9 +183,10 @@ slayyourday/
 │   ├── goals/[id].js       # PUT/DELETE /api/goals/:id
 │   ├── goals/[id]/toggle.js# PATCH /api/goals/:id/toggle
 │   ├── stats.js            # GET /api/stats
+│   ├── ai-plan.js          # POST /api/ai-plan (Gemini study-plan generator)
 │   └── _helpers.js         # Shared CORS / body / NO_DATABASE helpers (not a route)
 ├── client/                 # React + Vite frontend
-│   ├── src/App.jsx         # Dashboard, goals, weekly chart, localStorage fallback
+│   ├── src/App.jsx         # Dashboard, goals, weekly chart, AI study plan, localStorage fallback
 │   └── src/App.css         # All styling (responsive, mobile-friendly)
 ├── server/
 │   ├── lib.js              # Shared points/streak/stats logic (Express + serverless)

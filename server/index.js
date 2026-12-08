@@ -19,6 +19,7 @@ const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const { todayStr, computeStats, validateNewGoal, newGoal } = require('./lib');
+const { generateAiPlan } = require('./ai-plan');
 const { ensureDb, listGoalsMongo, saveGoalMongo, removeGoalMongo } = require('./db');
 
 const app = express();
@@ -104,6 +105,11 @@ app.delete('/api/goals/:id', async (req, res) => {
 });
 
 app.get('/api/stats', async (req, res) => res.json(computeStats(await listGoals())));
+
+app.post('/api/ai-plan', async (req, res) => {
+  const { status, body } = await generateAiPlan(req.body);
+  res.status(status).json(body);
+});
 
 app.get('/', (req, res) => res.json({ name: 'SlayYourDay API', storage: useMongo ? 'mongodb' : 'file' }));
 
