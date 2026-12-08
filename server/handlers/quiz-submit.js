@@ -3,10 +3,10 @@
  * deterministic scoring via study-logic scoreQuizSubmission, stored in the
  * MongoDB AppState doc.
  */
-const { setCors, send, readBody, requireDb } = require('../../api/_helpers');
-const { scoreQuizSubmission } = require('../study-logic');
-const { updateAppStateMongo } = require('../db');
-const { loadHydrated } = require('../state');
+const { setCors, send, readBody, requireDb } = require('../../api/_helpers.js');
+const { scoreQuizSubmission } = require('../study-logic.js');
+const { updateAppStateMongo } = require('../db.js');
+const { loadHydrated } = require('../state.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

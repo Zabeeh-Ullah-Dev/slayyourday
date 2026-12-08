@@ -12,16 +12,16 @@
  * Total functions now: health, goals, goals/[id], goals/[id]/toggle,
  * stats, ai-plan, state, actions = 8.
  */
-const { setCors, send } = require('./_helpers');
+const { setCors, send } = require('./_helpers.js');
 
 const HANDLERS = {
-  'adapt-plan': require('../server/handlers/adapt-plan'),
-  'plan-task-toggle': require('../server/handlers/plan-task-toggle'),
-  'plan-sync-today': require('../server/handlers/plan-sync-today'),
-  'plan-add-review-task': require('../server/handlers/plan-add-review-task'),
-  'focus-checkin': require('../server/handlers/focus-checkin'),
-  'quiz-generate': require('../server/handlers/quiz-generate'),
-  'quiz-submit': require('../server/handlers/quiz-submit'),
+  'adapt-plan': require('../server/handlers/adapt-plan.js'),
+  'plan-task-toggle': require('../server/handlers/plan-task-toggle.js'),
+  'plan-sync-today': require('../server/handlers/plan-sync-today.js'),
+  'plan-add-review-task': require('../server/handlers/plan-add-review-task.js'),
+  'focus-checkin': require('../server/handlers/focus-checkin.js'),
+  'quiz-generate': require('../server/handlers/quiz-generate.js'),
+  'quiz-submit': require('../server/handlers/quiz-submit.js'),
 };
 
 module.exports = async (req, res) => {

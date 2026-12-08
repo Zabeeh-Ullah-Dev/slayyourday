@@ -5,22 +5,22 @@
  * active plan in the MongoDB AppState doc, optionally marks the linked
  * goal done, and stores the session (max 40 kept).
  */
-const { setCors, send, readBody, requireDb } = require('../../api/_helpers');
-const { processFocusCheckin } = require('../ai-coach');
+const { setCors, send, readBody, requireDb } = require('../../api/_helpers.js');
+const { processFocusCheckin } = require('../ai-coach.js');
 const {
   applyCheckinAdjustmentToTomorrow,
   dateStr,
   offsetDateStr,
   newId,
   pointsForFocusSession,
-} = require('../study-logic');
+} = require('../study-logic.js');
 const {
   loadAppStateMongo,
   updateAppStateMongo,
   listGoalsMongo,
   saveGoalMongo,
-} = require('../db');
-const { loadHydrated } = require('../state');
+} = require('../db.js');
+const { loadHydrated } = require('../state.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

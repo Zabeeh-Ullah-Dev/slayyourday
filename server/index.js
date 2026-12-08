@@ -18,9 +18,9 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
-const { todayStr, computeStats, validateNewGoal, newGoal } = require('./lib');
-const { generateAiPlan } = require('./ai-plan');
-const { ensureDb, listGoalsMongo, saveGoalMongo, removeGoalMongo } = require('./db');
+const { todayStr, computeStats, validateNewGoal, newGoal } = require('./lib.js');
+const { generateAiPlan } = require('./ai-plan.js');
+const { ensureDb, listGoalsMongo, saveGoalMongo, removeGoalMongo } = require('./db.js');
 
 const app = express();
 const PORT = process.env.PORT || 5000;

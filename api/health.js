@@ -3,8 +3,8 @@
  * live backend exists. storage is "mongodb" when connected, "none" when no
  * MONGODB_URI is set (demo mode — goals live in the browser instead).
  */
-const { setCors, send } = require('./_helpers');
-const { ensureDb } = require('../server/db');
+const { setCors, send } = require('./_helpers.js');
+const { ensureDb } = require('../server/db.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

@@ -3,10 +3,10 @@
  * Mirrors server.ts, including mirroring the matching goal (same date +
  * same task text, case-insensitive) in the MongoDB Goal collection.
  */
-const { setCors, send, requireDb } = require('../../api/_helpers');
-const { dateStr } = require('../study-logic');
-const { updateAppStateMongo, listGoalsMongo, saveGoalMongo } = require('../db');
-const { loadHydrated } = require('../state');
+const { setCors, send, requireDb } = require('../../api/_helpers.js');
+const { dateStr } = require('../study-logic.js');
+const { updateAppStateMongo, listGoalsMongo, saveGoalMongo } = require('../db.js');
+const { loadHydrated } = require('../state.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

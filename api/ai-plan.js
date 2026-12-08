@@ -5,11 +5,11 @@
  * MongoDB AppState doc, and returns the hydrated payload the frontend
  * expects ({ plan, tip, ...state }).
  */
-const { setCors, send, readBody, requireDb } = require('./_helpers');
-const { generateStudyPlan } = require('../server/ai-coach');
-const { buildDatedPlanDays, dateStr, newId } = require('../server/study-logic');
-const { updateAppStateMongo } = require('../server/db');
-const { loadHydrated } = require('../server/state');
+const { setCors, send, readBody, requireDb } = require('./_helpers.js');
+const { generateStudyPlan } = require('../server/ai-coach.js');
+const { buildDatedPlanDays, dateStr, newId } = require('../server/study-logic.js');
+const { updateAppStateMongo } = require('../server/db.js');
+const { loadHydrated } = require('../server/state.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

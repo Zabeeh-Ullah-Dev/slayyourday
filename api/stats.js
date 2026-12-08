@@ -3,9 +3,9 @@
  * Uses the refactored computeStats() from server/study-logic.js so focus
  * sessions and completed quizzes count toward points, like server.ts does.
  */
-const { setCors, send, requireDb } = require('./_helpers');
-const { computeStats } = require('../server/study-logic');
-const { listGoalsMongo, loadAppStateMongo } = require('../server/db');
+const { setCors, send, requireDb } = require('./_helpers.js');
+const { computeStats } = require('../server/study-logic.js');
+const { listGoalsMongo, loadAppStateMongo } = require('../server/db.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

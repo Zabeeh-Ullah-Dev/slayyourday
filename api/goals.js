@@ -3,9 +3,9 @@
  *   GET  — list goals (optional ?date=YYYY-MM-DD&subject=Programming)
  *   POST — add a goal {subject, task, minutes}
  */
-const { setCors, send, readBody, requireDb } = require('./_helpers');
-const { validateNewGoal, newGoal } = require('../server/lib');
-const { listGoalsMongo, saveGoalMongo } = require('../server/db');
+const { setCors, send, readBody, requireDb } = require('./_helpers.js');
+const { validateNewGoal, newGoal } = require('../server/lib.js');
+const { listGoalsMongo, saveGoalMongo } = require('../server/db.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

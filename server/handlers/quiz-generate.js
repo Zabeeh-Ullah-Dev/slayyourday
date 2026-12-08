@@ -4,11 +4,11 @@
  * today's completed goals + today's plan tasks; stores the quiz in the
  * MongoDB AppState doc (max 25 kept).
  */
-const { setCors, send, readBody, requireDb } = require('../../api/_helpers');
-const { generateDailyQuiz } = require('../ai-coach');
-const { dateStr, newId } = require('../study-logic');
-const { loadAppStateMongo, updateAppStateMongo, listGoalsMongo } = require('../db');
-const { loadHydrated } = require('../state');
+const { setCors, send, readBody, requireDb } = require('../../api/_helpers.js');
+const { generateDailyQuiz } = require('../ai-coach.js');
+const { dateStr, newId } = require('../study-logic.js');
+const { loadAppStateMongo, updateAppStateMongo, listGoalsMongo } = require('../db.js');
+const { loadHydrated } = require('../state.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

@@ -3,12 +3,12 @@
  * Mirrors server.ts: analyzes yesterday, asks Gemini (ai-coach) to rewrite
  * the upcoming days, applies the adaptation to the MongoDB AppState doc.
  */
-const { setCors, send, requireDb } = require('../../api/_helpers');
-const { adaptStudyPlan } = require('../ai-coach');
-const { analyzeYesterdayPerformance, applyPlanAdaptation, dateStr } = require('../study-logic');
-const { loadAppStateMongo, updateAppStateMongo } = require('../db');
-const { listGoalsMongo } = require('../db');
-const { loadHydrated } = require('../state');
+const { setCors, send, requireDb } = require('../../api/_helpers.js');
+const { adaptStudyPlan } = require('../ai-coach.js');
+const { analyzeYesterdayPerformance, applyPlanAdaptation, dateStr } = require('../study-logic.js');
+const { loadAppStateMongo, updateAppStateMongo } = require('../db.js');
+const { listGoalsMongo } = require('../db.js');
+const { loadHydrated } = require('../state.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

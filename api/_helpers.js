@@ -2,7 +2,7 @@
  * Shared helpers for the Vercel Serverless Functions (api/*.js).
  * Files starting with "_" under api/ are NOT turned into routes by Vercel.
  */
-const { ensureDb, NO_DATABASE } = require('../server/db');
+const { ensureDb, NO_DATABASE } = require('../server/db.js');
 
 function setCors(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');

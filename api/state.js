@@ -4,8 +4,8 @@
  * from the single AppState doc, stats + yesterdaySummary computed by
  * server/study-logic.js. Same shape as server.ts buildHydratedPayload().
  */
-const { setCors, send, requireDb } = require('./_helpers');
-const { loadHydrated } = require('../server/state');
+const { setCors, send, requireDb } = require('./_helpers.js');
+const { loadHydrated } = require('../server/state.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

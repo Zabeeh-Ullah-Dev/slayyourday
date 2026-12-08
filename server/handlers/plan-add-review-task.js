@@ -3,10 +3,10 @@
  * topic to tomorrow's plan day (or, with no active plan, as a goal today).
  * Mirrors server.ts.
  */
-const { setCors, send, readBody, requireDb } = require('../../api/_helpers');
-const { offsetDateStr, dateStr, createGoal, newId } = require('../study-logic');
-const { updateAppStateMongo, saveGoalMongo } = require('../db');
-const { loadHydrated } = require('../state');
+const { setCors, send, readBody, requireDb } = require('../../api/_helpers.js');
+const { offsetDateStr, dateStr, createGoal, newId } = require('../study-logic.js');
+const { updateAppStateMongo, saveGoalMongo } = require('../db.js');
+const { loadHydrated } = require('../state.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

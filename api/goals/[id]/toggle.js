@@ -2,9 +2,9 @@
  * /api/goals/:id/toggle — PATCH: check off / un-check a goal.
  * Completing a goal awards 10 points + 1 per 10 minutes (server/lib.js).
  */
-const { setCors, send, requireDb } = require('../../_helpers');
-const { todayStr } = require('../../../server/lib');
-const { listGoalsMongo, saveGoalMongo, updateAppStateMongo } = require('../../../server/db');
+const { setCors, send, requireDb } = require('../../_helpers.js');
+const { todayStr } = require('../../../server/lib.js');
+const { listGoalsMongo, saveGoalMongo, updateAppStateMongo } = require('../../../server/db.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

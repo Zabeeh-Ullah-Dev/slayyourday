@@ -4,10 +4,10 @@
  * Goals are written to the MongoDB Goal collection; the plan itself is
  * unchanged, so no AppState write is needed here.
  */
-const { setCors, send, requireDb } = require('../../api/_helpers');
-const { dateStr, createGoal } = require('../study-logic');
-const { loadAppStateMongo, saveGoalMongo, listGoalsMongo } = require('../db');
-const { loadHydrated } = require('../state');
+const { setCors, send, requireDb } = require('../../api/_helpers.js');
+const { dateStr, createGoal } = require('../study-logic.js');
+const { loadAppStateMongo, saveGoalMongo, listGoalsMongo } = require('../db.js');
+const { loadHydrated } = require('../state.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

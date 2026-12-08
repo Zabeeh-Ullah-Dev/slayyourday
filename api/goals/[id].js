@@ -3,8 +3,8 @@
  *   PUT    — edit a goal {subject?, task?, minutes?}
  *   DELETE — delete a goal
  */
-const { setCors, send, readBody, requireDb } = require('../_helpers');
-const { listGoalsMongo, saveGoalMongo, removeGoalMongo } = require('../../server/db');
+const { setCors, send, readBody, requireDb } = require('../_helpers.js');
+const { listGoalsMongo, saveGoalMongo, removeGoalMongo } = require('../../server/db.js');
 
 module.exports = async (req, res) => {
   if (setCors(req, res)) return;

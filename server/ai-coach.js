@@ -5,7 +5,7 @@ exports.adaptStudyPlan = adaptStudyPlan;
 exports.processFocusCheckin = processFocusCheckin;
 exports.generateDailyQuiz = generateDailyQuiz;
 const genai_1 = require("@google/genai");
-const study_logic_1 = require("./study-logic");
+const study_logic_1 = require("./study-logic.js");
 const MODEL_NAME = 'gemini-3.5-flash-lite';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function getClient() {

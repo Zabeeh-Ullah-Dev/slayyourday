@@ -7,8 +7,8 @@
  * Every api function that returns state uses this so the frontend gets the
  * same shape the refactored App.jsx expects.
  */
-const { computeStats, analyzeYesterdayPerformance } = require('./study-logic');
-const { listGoalsMongo, loadAppStateMongo } = require('./db');
+const { computeStats, analyzeYesterdayPerformance } = require('./study-logic.js');
+const { listGoalsMongo, loadAppStateMongo } = require('./db.js');
 
 async function loadHydrated() {
   const goals = await listGoalsMongo();
