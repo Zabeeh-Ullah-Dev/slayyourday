@@ -385,12 +385,18 @@ export default function App() {
       </section>
 
       <footer className="footer">
-        <p>SlayYourDay — built for SLAY HACKS 2026 by Zabeeh Ullah • React + Express + MongoDB • On Vercel the backend runs as Serverless Functions (add MONGODB_URI for persistent data, otherwise demo mode with localStorage).</p>
-        <p className="footer-links">
-          <a href="https://pk.linkedin.com/in/zabeeh-ullah-1b6094382" target="_blank" rel="noreferrer">LinkedIn</a>
-          <a href="https://github.com/Zabeeh-Ullah-Dev" target="_blank" rel="noreferrer">GitHub</a>
-          <a href="https://zabeeh-ullah.netlify.app/" target="_blank" rel="noreferrer">Portfolio</a>
-        </p>
+        <div className="footer-main">
+          <div className="footer-about">
+            <p className="footer-name"><span className="logo-mark footer-mark">S</span>SlayYourDay</p>
+            <p className="footer-byline">Built by Zabeeh Ullah — Full Stack Software Engineer, MERN stack &amp; real-time web apps.</p>
+          </div>
+          <div className="footer-links">
+            <a href="https://pk.linkedin.com/in/zabeeh-ullah-1b6094382" target="_blank" rel="noreferrer">LinkedIn</a>
+            <a href="https://github.com/Zabeeh-Ullah-Dev" target="_blank" rel="noreferrer">GitHub</a>
+            <a href="https://zabeeh-ullah.netlify.app/" target="_blank" rel="noreferrer">Portfolio</a>
+          </div>
+        </div>
+        <p className="footer-note">Built for SLAY HACKS 2026 • React + Express + MongoDB • AI study plans powered by Gemini</p>
       </footer>
     </div>
   );
