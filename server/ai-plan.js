@@ -3,14 +3,14 @@
  * (api/ai-plan.js) and the Express backend (server/index.js), so both
  * deployments generate plans the same way.
  *
- * Calls Google Gemini (gemini-3.8-flash) with the API key from the
+ * Calls Google Gemini (gemini-2.5-flash) with the API key from the
  * GEMINI_API_KEY env var. Never logs the key. Never invents a plan:
  * if there is no key, or Gemini errors, the caller gets an honest
  * error status instead of a made-up plan.
  */
 
 const GEMINI_URL =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 
 /** Validate/normalise the request body. Returns { ok, value } or { ok:false, error }. */
 function parseRequest(body = {}) {
