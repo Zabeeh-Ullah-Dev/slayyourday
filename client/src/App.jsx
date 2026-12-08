@@ -269,14 +269,22 @@ export default function App() {
 
         <footer className="footer">
           <div className="footer-main">
-            <p className="footer-name">
-              <span className="logo-mark footer-mark" aria-hidden="true">S</span>
-              SlayYourDay
-            </p>
-            <p className="footer-note">
-              Plan · Study with Focus Check-In · Test with Daily Quiz · Adapt to Yesterday
-            </p>
+            <div className="footer-about">
+              <p className="footer-name">
+                <span className="logo-mark footer-mark" aria-hidden="true">S</span>
+                SlayYourDay
+              </p>
+              <p className="footer-byline">Built by Zabeeh Ullah — Full Stack Software Engineer, MERN stack &amp; real-time web apps.</p>
+            </div>
+            <div className="footer-links">
+              <a href="https://pk.linkedin.com/in/zabeeh-ullah-1b6094382" target="_blank" rel="noreferrer">LinkedIn</a>
+              <a href="https://github.com/Zabeeh-Ullah-Dev" target="_blank" rel="noreferrer">GitHub</a>
+              <a href="https://zabeeh-ullah.netlify.app/" target="_blank" rel="noreferrer">Portfolio</a>
+            </div>
           </div>
+          <p className="footer-note">
+            Plan · Study with Focus Check-In · Test with Daily Quiz · Adapt to Yesterday — built for SLAY HACKS 2026 • React + Express + MongoDB • AI study plans powered by Gemini
+          </p>
         </footer>
       </main>
     </div>
