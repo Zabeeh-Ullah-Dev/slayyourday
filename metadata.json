@@ -1,0 +1,8 @@
+{
+  "name": "SlayYourDay",
+  "description": "Adaptive AI study coach, Pomodoro focus timer with post-session check-ins, daily 3-question quiz loop, and gamified study tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
