@@ -9,8 +9,20 @@
  * error status instead of a made-up plan.
  */
 
-const GEMINI_URL =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function callGemini(model, apiKey, prompt, fetchFn) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  return fetchFn(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.7, maxOutputTokens: 800, responseMimeType: 'application/json' },
+    }),
+  });
+}
 
 /** Validate/normalise the request body. Returns { ok, value } or { ok:false, error }. */
 function parseRequest(body = {}) {
@@ -87,22 +99,36 @@ async function generateAiPlan(body, fetchFn = fetch) {
     'Keep tasks concrete and specific to the subject and goal. Minutes per day should add up to about the available minutes.',
   ].join('\n');
 
-  let resp;
-  try {
-    resp = await fetchFn(GEMINI_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.7, maxOutputTokens: 800, responseMimeType: 'application/json' },
-      }),
-    });
-  } catch (e) {
-    return { status: 502, body: { error: 'Could not reach the Gemini API: ' + e.message } };
+  // Gemini's free tier often returns 503 "high demand" for a minute or two,
+  // then works on the next try. Retry the same model twice, then fall back
+  // to the other model once, before giving the user an honest error.
+  let resp = null;
+  let data = null;
+  let lastStatus = 503;
+  let lastDetail = '';
+  const attempts = [
+    { model: GEMINI_MODELS[0], waitMs: 0 },
+    { model: GEMINI_MODELS[0], waitMs: 3000 },
+    { model: GEMINI_MODELS[1], waitMs: 5000 },
+  ];
+  for (const attempt of attempts) {
+    if (attempt.waitMs) await sleep(attempt.waitMs);
+    try {
+      resp = await callGemini(attempt.model, apiKey, prompt, fetchFn);
+    } catch (e) {
+      return { status: 502, body: { error: 'Could not reach the Gemini API: ' + e.message } };
+    }
+    try { data = await resp.json(); } catch { data = null; }
+    if (resp.ok) break;
+    lastStatus = resp.status;
+    lastDetail = data && data.error && data.error.message ? String(data.error.message).slice(0, 200) : '';
+    if (resp.status !== 503 && resp.status !== 429) break;
+    resp = null;
+    data = null;
   }
-
-  let data;
-  try { data = await resp.json(); } catch { data = null; }
+  if (!resp) {
+    return { status: lastStatus, body: { error: `Gemini API error (${lastStatus})${lastDetail ? ': ' + lastDetail : ''}. No plan was generated.` } };
+  }
   if (!resp.ok) {
     const detail = data && data.error && data.error.message ? String(data.error.message).slice(0, 200) : '';
     return { status: resp.status, body: { error: `Gemini API error (${resp.status})${detail ? ': ' + detail : ''}. No plan was generated.` } };
