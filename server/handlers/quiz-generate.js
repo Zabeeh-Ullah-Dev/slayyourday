@@ -4,10 +4,10 @@
  * today's completed goals + today's plan tasks; stores the quiz in the
  * MongoDB AppState doc (max 25 kept).
  */
-const { setCors, send, readBody, requireDb } = require('../../api/_helpers.js');
+const { setCors, send, readBody, requireDb, workspaceId } = require('../../api/_helpers.js');
 const { generateDailyQuiz } = require('../ai-coach.js');
 const { dateStr, newId } = require('../study-logic.js');
-const { loadAppStateMongo, updateAppStateMongo, listGoalsMongo } = require('../db.js');
+const { loadAppStateMongo, updateAppStateMongo, listGoalsMongo, checkAiQuota, AI_QUOTA_EXCEEDED } = require('../db.js');
 const { loadHydrated } = require('../state.js');
 
 module.exports = async (req, res) => {
@@ -15,13 +15,14 @@ module.exports = async (req, res) => {
   try {
     if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
     if (!(await requireDb(res))) return;
+    const ws = workspaceId(req);
     const body = await readBody(req);
-    const current = await loadAppStateMongo();
+    const current = await loadAppStateMongo(ws);
     const today = dateStr();
     const customTopics = Array.isArray(body?.topics)
       ? body.topics.map((t) => String(t).trim()).filter(Boolean)
       : [];
-    const goals = await listGoalsMongo();
+    const goals = await listGoalsMongo(ws);
     const completedToday = goals
       .filter((g) => g.createdDate === today && g.completed)
       .map((g) => g.task);
@@ -59,6 +60,7 @@ module.exports = async (req, res) => {
       current.activePlan?.subject ||
       goals.find((g) => g.createdDate === today)?.subject ||
       'Programming';
+    if (!(await checkAiQuota(ws))) return send(res, 429, AI_QUOTA_EXCEEDED);
     const aiRes = await generateDailyQuiz({
       subject,
       topics: sourceTopics,
@@ -85,8 +87,8 @@ module.exports = async (req, res) => {
     await updateAppStateMongo((state) => {
       state.quizzes.unshift(quiz);
       state.quizzes = state.quizzes.slice(0, 25);
-    });
-    const hydrated = await loadHydrated();
+    }, ws);
+    const hydrated = await loadHydrated(ws);
     return send(res, 201, { quiz, ...hydrated });
   } catch (e) {
     console.error(e);

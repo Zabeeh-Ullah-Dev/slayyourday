@@ -4,7 +4,7 @@
  * Goals are written to the MongoDB Goal collection; the plan itself is
  * unchanged, so no AppState write is needed here.
  */
-const { setCors, send, requireDb } = require('../../api/_helpers.js');
+const { setCors, send, requireDb, workspaceId } = require('../../api/_helpers.js');
 const { dateStr, createGoal } = require('../study-logic.js');
 const { loadAppStateMongo, saveGoalMongo, listGoalsMongo } = require('../db.js');
 const { loadHydrated } = require('../state.js');
@@ -14,14 +14,15 @@ module.exports = async (req, res) => {
   try {
     if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
     if (!(await requireDb(res))) return;
+    const ws = workspaceId(req);
     const today = dateStr();
-    const appState = await loadAppStateMongo();
+    const appState = await loadAppStateMongo(ws);
     let added = 0;
     if (appState.activePlan) {
       const todayDay =
         appState.activePlan.days.find((d) => d.date === today) || appState.activePlan.days[0];
       if (todayDay) {
-        const goals = await listGoalsMongo();
+        const goals = await listGoalsMongo(ws);
         const existingLower = new Set(
           goals.filter((g) => g.createdDate === today).map((g) => g.task.toLowerCase())
         );
@@ -38,6 +39,7 @@ module.exports = async (req, res) => {
               createdDate: today,
               sourcePlanDay: todayDay.day,
             });
+            g.workspaceId = ws;
             g.completed = t.completed;
             g.completedDate = t.completed ? today : null;
             await saveGoalMongo(g);
@@ -47,7 +49,7 @@ module.exports = async (req, res) => {
         }
       }
     }
-    return send(res, 200, { addedCount: added, ...(await loadHydrated()) });
+    return send(res, 200, { addedCount: added, ...(await loadHydrated(ws)) });
   } catch (e) {
     console.error(e);
     return send(res, 500, { error: 'Server error: ' + e.message });

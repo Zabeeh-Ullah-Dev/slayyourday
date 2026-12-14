@@ -5,10 +5,10 @@
  * MongoDB AppState doc, and returns the hydrated payload the frontend
  * expects ({ plan, tip, ...state }).
  */
-const { setCors, send, readBody, requireDb } = require('./_helpers.js');
+const { setCors, send, readBody, requireDb, workspaceId } = require('./_helpers.js');
 const { generateStudyPlan } = require('../server/ai-coach.js');
 const { buildDatedPlanDays, dateStr, newId } = require('../server/study-logic.js');
-const { updateAppStateMongo } = require('../server/db.js');
+const { updateAppStateMongo, checkAiQuota, AI_QUOTA_EXCEEDED } = require('../server/db.js');
 const { loadHydrated } = require('../server/state.js');
 
 module.exports = async (req, res) => {
@@ -17,6 +17,8 @@ module.exports = async (req, res) => {
     if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
     if (!(await requireDb(res))) return;
     const body = await readBody(req);
+    const ws = workspaceId(req);
+    if (!(await checkAiQuota(ws))) return send(res, 429, AI_QUOTA_EXCEEDED);
     const aiRes = await generateStudyPlan(body || {});
     if (!aiRes.ok) {
       return send(res, aiRes.status, { error: aiRes.error, code: aiRes.code });
@@ -38,8 +40,8 @@ module.exports = async (req, res) => {
       days: buildDatedPlanDays(aiRes.data.plan, today),
       adaptationHistory: [],
     };
-    await updateAppStateMongo((state) => { state.activePlan = newPlan; });
-    const hydrated = await loadHydrated();
+    await updateAppStateMongo((state) => { state.activePlan = newPlan; }, ws);
+    const hydrated = await loadHydrated(ws);
     return send(res, 200, { plan: aiRes.data.plan, tip: aiRes.data.tip, ...hydrated });
   } catch (e) {
     console.error(e);

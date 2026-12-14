@@ -7,7 +7,7 @@ const { ensureDb, NO_DATABASE } = require('../server/db.js');
 function setCors(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Workspace-Id');
   if (req.method === 'OPTIONS') {
     res.status(204).end();
     return true;
@@ -37,9 +37,21 @@ async function readBody(req) {
 }
 
 /**
+ * The visitor's anonymous workspace id, sent by the frontend as
+ * X-Workspace-Id and kept in localStorage. Anything missing or malformed
+ * falls back to the legacy shared 'main' workspace.
+ */
+function workspaceId(req) {
+  const raw = req.headers && (req.headers['x-workspace-id'] || req.headers['X-Workspace-Id']);
+  const id = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof id === 'string' && /^[a-zA-Z0-9_-]{8,64}$/.test(id)) return id;
+  return 'main';
+}
+
+/**
  * Ensure MongoDB is connected. If not, answer 503 NO_DATABASE and return
  * false. Serverless has no persistent filesystem, so there is deliberately
- * no file-storage fallback here — the frontend then switches to demo mode.
+ * no file-storage fallback here.
  */
 async function requireDb(res) {
   const ok = await ensureDb();
@@ -47,4 +59,4 @@ async function requireDb(res) {
   return ok;
 }
 
-module.exports = { setCors, send, readBody, requireDb };
+module.exports = { setCors, send, readBody, requireDb, workspaceId };

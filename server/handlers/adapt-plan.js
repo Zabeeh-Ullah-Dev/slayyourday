@@ -3,10 +3,10 @@
  * Mirrors server.ts: analyzes yesterday, asks Gemini (ai-coach) to rewrite
  * the upcoming days, applies the adaptation to the MongoDB AppState doc.
  */
-const { setCors, send, requireDb } = require('../../api/_helpers.js');
+const { setCors, send, requireDb, workspaceId } = require('../../api/_helpers.js');
 const { adaptStudyPlan } = require('../ai-coach.js');
 const { analyzeYesterdayPerformance, applyPlanAdaptation, dateStr } = require('../study-logic.js');
-const { loadAppStateMongo, updateAppStateMongo } = require('../db.js');
+const { loadAppStateMongo, updateAppStateMongo, checkAiQuota, AI_QUOTA_EXCEEDED } = require('../db.js');
 const { listGoalsMongo } = require('../db.js');
 const { loadHydrated } = require('../state.js');
 
@@ -15,14 +15,16 @@ module.exports = async (req, res) => {
   try {
     if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
     if (!(await requireDb(res))) return;
-    const current = await loadAppStateMongo();
+    const ws = workspaceId(req);
+    const current = await loadAppStateMongo(ws);
     if (!current.activePlan) {
       return send(res, 400, { error: 'Create a study plan first so the AI coach has a schedule to adapt.' });
     }
     const now = new Date();
     const today = dateStr(now);
-    const goals = await listGoalsMongo();
+    const goals = await listGoalsMongo(ws);
     const yesterdaySummary = analyzeYesterdayPerformance(goals, current.activePlan, current.focusSessions, now);
+    if (!(await checkAiQuota(ws))) return send(res, 429, AI_QUOTA_EXCEEDED);
     const aiRes = await adaptStudyPlan({
       plan: current.activePlan,
       yesterdaySummary,
@@ -37,8 +39,8 @@ module.exports = async (req, res) => {
       if (!state.activePlan) return null;
       state.activePlan = applyPlanAdaptation(state.activePlan, aiRes.data, yesterdaySummary, now);
       return state.activePlan;
-    });
-    const hydrated = await loadHydrated();
+    }, ws);
+    const hydrated = await loadHydrated(ws);
     return send(res, 200, { adaptation: aiRes.data, ...hydrated });
   } catch (e) {
     console.error(e);

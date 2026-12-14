@@ -18,6 +18,13 @@ goals, instant rewards, and a plan that adjusts instead of collapsing.
 
 ## Features
 
+Every visitor gets their own **personal workspace**: an anonymous id kept
+in the browser (localStorage) scopes all goals, plan, focus sessions and
+quizzes in MongoDB, so nobody sees or overwrites anyone else's data. A
+first visit is seeded with sample study data anchored to today, so the
+full loop is visible immediately, and a "Reset workspace" button in the
+footer starts over fresh.
+
 The app has four tabs:
 
 1. **Overview** — today's goals, total points, current streak, today's
@@ -61,6 +68,9 @@ be scraped. Responsible-use details:
   instead of a made-up plan.
 - **Retries.** Transient Gemini 429/500/503 responses are retried with
   backoff before the user sees an error.
+- **Daily AI quota.** Each workspace gets 40 AI calls per day, so one
+  visitor cannot burn the whole Gemini free-tier allowance; hitting the
+  limit returns an honest 429 and the rest of the app keeps working.
 - The API key lives only in environment variables — never in the repo.
 
 ## Tech stack
@@ -73,7 +83,8 @@ be scraped. Responsible-use details:
 - **Backend (local):** Express 5 + TypeScript (`server.ts`) with Vite
   middleware, same API contract, file storage in `server/data.json`
 - **Database (live):** MongoDB Atlas via Mongoose — goals in their own
-  collection, plan/focus sessions/quizzes in a single AppState document
+  collection, plan/focus sessions/quizzes in one AppState document per
+  visitor workspace
 - **AI:** Google Gemini API (`@google/genai`)
 - **Domain logic:** `server/study-logic.ts` — pure, dependency-free
   points/streak/adaptation/quiz-scoring logic with unit tests, shared by
@@ -165,15 +176,16 @@ slayyourday/
 
 ## Known limitations
 
-- **Single shared workspace.** There are no user accounts yet, so everyone
-  who opens the live demo shares one set of goals and one plan. Per-user
-  auth is the first thing to add after the hackathon.
+- **Anonymous workspaces, no accounts yet.** Your workspace is tied to
+  this browser (localStorage), so it does not follow you to another
+  device, and clearing browser data starts a fresh one. Real accounts
+  with cross-device sync are the first thing to add after the hackathon.
 - AI features need a Gemini key; without one they report `NO_AI_KEY`
   honestly instead of faking results.
 
 ## Future ideas
 
-- User accounts so every student gets their own plan and streak
+- User accounts so a workspace follows the student across devices
 - Reminders / notifications for study time
 - Leaderboard with friends and streak badges (7 / 30 / 100 days)
 - Subject-wise stats and spaced-repetition scheduling for missed topics

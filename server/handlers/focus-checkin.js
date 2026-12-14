@@ -5,7 +5,7 @@
  * active plan in the MongoDB AppState doc, optionally marks the linked
  * goal done, and stores the session (max 40 kept).
  */
-const { setCors, send, readBody, requireDb } = require('../../api/_helpers.js');
+const { setCors, send, readBody, requireDb, workspaceId } = require('../../api/_helpers.js');
 const { processFocusCheckin } = require('../ai-coach.js');
 const {
   applyCheckinAdjustmentToTomorrow,
@@ -19,6 +19,8 @@ const {
   updateAppStateMongo,
   listGoalsMongo,
   saveGoalMongo,
+  checkAiQuota,
+  AI_QUOTA_EXCEEDED,
 } = require('../db.js');
 const { loadHydrated } = require('../state.js');
 
@@ -27,6 +29,7 @@ module.exports = async (req, res) => {
   try {
     if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
     if (!(await requireDb(res))) return;
+    const ws = workspaceId(req);
     const body = await readBody(req);
     const taskTitle = String(body.taskTitle || '').trim();
     const subject = String(body.subject || 'Programming').trim();
@@ -41,10 +44,11 @@ module.exports = async (req, res) => {
     if (!taskTitle) {
       return send(res, 400, { error: 'Task title is required to log a focus check-in.' });
     }
-    const current = await loadAppStateMongo();
+    const current = await loadAppStateMongo(ws);
     const now = new Date();
     const tomorrow = offsetDateStr(1, now);
     const tomorrowDay = current.activePlan?.days.find((d) => d.date === tomorrow) || null;
+    if (!(await checkAiQuota(ws))) return send(res, 429, AI_QUOTA_EXCEEDED);
     const aiRes = await processFocusCheckin({
       subject,
       taskTitle,
@@ -93,9 +97,9 @@ module.exports = async (req, res) => {
       state.focusSessions.unshift(session);
       state.focusSessions = state.focusSessions.slice(0, 40);
       return session;
-    });
+    }, ws);
     if (markGoalDone && goalId) {
-      const goals = await listGoalsMongo();
+      const goals = await listGoalsMongo(ws);
       const linked = goals.find((g) => g.id === goalId);
       if (linked && !linked.completed) {
         linked.completed = true;
@@ -103,7 +107,7 @@ module.exports = async (req, res) => {
         await saveGoalMongo(linked);
       }
     }
-    const hydrated = await loadHydrated();
+    const hydrated = await loadHydrated(ws);
     return send(res, 201, { session, ...hydrated });
   } catch (e) {
     console.error(e);

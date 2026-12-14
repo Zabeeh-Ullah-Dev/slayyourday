@@ -7,7 +7,19 @@
  * so points, streaks and stats are calculated exactly the same way
  * everywhere. Do not duplicate this logic anywhere else.
  */
-const todayStr = (d = new Date()) => d.toISOString().slice(0, 10);
+// "Today" is the user's day in Pakistan, not the server's UTC day
+// (Vercel functions run in UTC, which lagged a day between midnight and
+// 5am PKT). Keep in sync with dateStr in server/study-logic.ts.
+const todayStr = (d = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Karachi',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(d);
+  const get = (type) => (parts.find((p) => p.type === type) || {}).value || '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+};
 
 const pointsFor = (g) => (g.completed ? 10 + Math.floor((g.minutes || 0) / 10) : 0);
 
@@ -53,9 +65,11 @@ function computeStats(goals) {
 /** Validate a goal-creation body. Returns an error string, or null if valid. */
 function validateNewGoal(body) {
   const { subject, task, minutes } = body || {};
-  if (!subject || !task || !minutes || Number(minutes) <= 0) {
+  if (!subject || !String(subject).trim() || !task || !String(task).trim() || !minutes || Number(minutes) <= 0) {
     return 'subject, task and a minutes target (> 0) are required.';
   }
+  if (String(subject).trim().length > 60) return 'Subject is too long (60 characters max).';
+  if (String(task).trim().length > 200) return 'Task is too long (200 characters max).';
   return null;
 }
 
@@ -64,7 +78,7 @@ function newGoal(body) {
     id: newId(),
     subject: String(body.subject).trim(),
     task: String(body.task).trim(),
-    minutes: Number(body.minutes),
+    minutes: Math.min(480, Math.max(5, Number(body.minutes) || 25)),
     completed: false,
     createdDate: todayStr(),
     completedDate: null,

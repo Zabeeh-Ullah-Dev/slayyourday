@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { studyApi } from './api';
+import { studyApi, resetWorkspace } from './api';
 import OverviewView from './components/OverviewView';
 import AdaptiveCoachView from './components/AdaptiveCoachView';
 import FocusTimerView from './components/FocusTimerView';
@@ -284,6 +284,20 @@ export default function App() {
           </div>
           <p className="footer-note">
             Plan · Study with Focus Check-In · Test with Daily Quiz · Adapt to Yesterday — built for SLAY HACKS 2026 • React + Express + MongoDB • AI study plans powered by Gemini
+          </p>
+          <p className="footer-note">
+            This is your personal workspace, saved for this browser — nobody else sees your goals or plan.{' '}
+            <button
+              type="button"
+              className="footer-reset"
+              onClick={() => {
+                if (window.confirm('Start over with a fresh workspace? Your current goals and plan in this browser will be left behind.')) {
+                  resetWorkspace();
+                }
+              }}
+            >
+              Reset workspace
+            </button>
           </p>
         </footer>
       </main>

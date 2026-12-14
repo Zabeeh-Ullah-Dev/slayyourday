@@ -2,7 +2,7 @@
  * /api/goals/:id/toggle — PATCH: check off / un-check a goal.
  * Completing a goal awards 10 points + 1 per 10 minutes (server/lib.js).
  */
-const { setCors, send, requireDb } = require('../../_helpers.js');
+const { setCors, send, requireDb, workspaceId } = require('../../_helpers.js');
 const { todayStr } = require('../../../server/lib.js');
 const { listGoalsMongo, saveGoalMongo, updateAppStateMongo } = require('../../../server/db.js');
 
@@ -12,7 +12,8 @@ module.exports = async (req, res) => {
     if (req.method !== 'PATCH') return send(res, 405, { error: 'Method not allowed.' });
     if (!(await requireDb(res))) return;
     const id = req.query.id;
-    const goals = await listGoalsMongo();
+    const ws = workspaceId(req);
+    const goals = await listGoalsMongo(ws);
     const goal = goals.find((g) => g.id === id);
     if (!goal) return send(res, 404, { error: 'Goal not found.' });
     goal.completed = !goal.completed;
@@ -27,7 +28,7 @@ module.exports = async (req, res) => {
           if (task.text.toLowerCase() === lower) task.completed = goal.completed;
         }
       }
-    });
+    }, ws);
     return send(res, 200, saved);
   } catch (e) {
     console.error(e);

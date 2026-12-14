@@ -1,7 +1,47 @@
+/**
+ * API client. Every visitor gets their own anonymous workspace: an id kept
+ * in localStorage and sent as X-Workspace-Id, so goals, plan, focus
+ * sessions and quizzes are private to this browser and persist in MongoDB
+ * across reloads. A first visit is seeded with sample study data.
+ */
+const WORKSPACE_KEY = 'slayyourday-workspace-id';
+
+function workspaceId() {
+  try {
+    let id = localStorage.getItem(WORKSPACE_KEY);
+    if (!id) {
+      const random =
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID().replace(/-/g, '')
+          : Math.random().toString(36).slice(2) + Date.now().toString(36);
+      id = `ws_${random}`.slice(0, 64);
+      localStorage.setItem(WORKSPACE_KEY, id);
+    }
+    return id;
+  } catch {
+    return null; // storage blocked: server falls back to the shared workspace
+  }
+}
+
+/** Start over with a fresh, freshly seeded workspace. */
+export function resetWorkspace() {
+  try {
+    localStorage.removeItem(WORKSPACE_KEY);
+  } catch {
+    // ignore: reload still shows the current workspace
+  }
+  window.location.reload();
+}
+
 async function request(url, options = {}) {
+  const ws = workspaceId();
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
     ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(ws ? { 'X-Workspace-Id': ws } : {}),
+      ...(options.headers || {}),
+    },
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
