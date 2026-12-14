@@ -426,7 +426,7 @@ async function startServer() {
     const planToday =
       current.activePlan?.days.find((d) => d.date === today)?.tasks.map((t) => t.text) || [];
 
-    const sourceTopics = Array.from(
+    let sourceTopics = Array.from(
       new Set(
         customTopics.length > 0
           ? customTopics
@@ -435,6 +435,23 @@ async function startServer() {
             : [...allToday, ...planToday]
       )
     ).slice(0, 5);
+    if (sourceTopics.length === 0) {
+      // No goals or plan tasks dated today (e.g. the plan has ended).
+      // Fall back to the most recent study material instead of erroring:
+      // the last plan day's tasks, then the newest goals, then the plan goal.
+      const planDays = current.activePlan?.days || [];
+      const lastPlanDay = planDays[planDays.length - 1];
+      const recentGoalTasks = [...current.goals]
+        .sort((a, b) => String(b.createdDate || '').localeCompare(String(a.createdDate || '')))
+        .map((g) => g.task);
+      sourceTopics = Array.from(
+        new Set([
+          ...(lastPlanDay?.tasks.map((t) => t.text) || []),
+          ...recentGoalTasks,
+          ...(current.activePlan?.goal ? [current.activePlan.goal] : []),
+        ])
+      ).slice(0, 5);
+    }
 
     const subject =
       String(req.body?.subject || '').trim() ||

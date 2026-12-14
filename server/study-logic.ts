@@ -151,17 +151,26 @@ export interface Stats {
   averageQuizScore: number;
 }
 
+// The app's "today" is the user's day in Pakistan, not the server's day.
+// Vercel functions run in UTC, so plain local-time dates lagged a day
+// between midnight and 5am PKT.
+const APP_TIME_ZONE = 'Asia/Karachi';
+
 export function dateStr(d: Date = new Date()): string {
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: APP_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(d);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
 export function offsetDateStr(daysOffset: number, base: Date = new Date()): string {
-  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
-  d.setDate(d.getDate() + daysOffset);
-  return dateStr(d);
+  const [year, month, day] = dateStr(base).split('-').map(Number);
+  const d = new Date(Date.UTC(year, month - 1, day + daysOffset));
+  return d.toISOString().slice(0, 10);
 }
 
 export function newId(prefix = ''): string {

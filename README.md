@@ -1,211 +1,179 @@
-# SlayYourDay 🔥 — Gamified Study Tracker
+# SlayYourDay — Adaptive AI Study Coach & Gamified Tracker
 
-**Built for SLAY HACKS 2026** by Zabeeh Ullah — a beginner-friendly web app that
-turns studying into a game: set a daily study goal, check it off, earn points,
-and keep your streak alive.
+**Built for SLAY HACKS 2026** by [Zabeeh Ullah](https://github.com/Zabeeh-Ullah-Dev).
+
+**Live demo:** https://slayyourday.vercel.app
+
+SlayYourDay turns studying into a game with an AI coach that actually
+remembers yesterday. Set daily study goals, check them off for points, keep
+your streak alive — and let the coach build your plan, adapt it when you
+miss a day, check in after focus sessions, and quiz you on what you studied.
 
 ## The problem
 
-Students know *what* to study, but staying consistent is hard. Long to-do lists
-feel boring, and there is no reward for showing up every day. SlayYourDay fixes
-that with tiny, clear daily goals and instant rewards.
+Students know *what* to study, but staying consistent is hard. Long to-do
+lists feel boring, plans break the first time you miss a day, and there is
+no reward for showing up. SlayYourDay fixes that with tiny, clear daily
+goals, instant rewards, and a plan that adjusts instead of collapsing.
 
-## How it works
+## Features
 
-1. **Add a daily study goal** — pick a subject (Math, Programming, English,
-   Science, Other), write the task, and set a minutes target.
-2. **Check it off** when you finish — you earn **10 points + 1 point per
-   10 minutes** of study.
-3. **Keep the streak** — complete at least one goal on consecutive days and
-   your 🔥 streak grows. Miss a day and it restarts. That's the game.
-4. **Watch the dashboard** — today's goals, total points, current streak,
-   progress bar, and a weekly points chart (last 7 days).
-5. **Manage goals** — edit or delete any goal, and filter today's list by subject.
-6. **AI study plan** — tell the AI coach your subject, what you want to learn,
-   your exam date (optional) and minutes per day, and it generates a day-by-day
-   study plan with a tip, using Google Gemini. See "AI study plan (Gemini)"
-   below.
+The app has four tabs:
+
+1. **Overview** — today's goals, total points, current streak, today's
+   progress, a 7-day points chart, and yesterday's summary. Add, edit,
+   delete and filter goals by subject.
+2. **AI Coach** — tell the coach your subject, what you want to learn, an
+   optional exam date and your minutes per day. Google Gemini generates a
+   day-by-day plan (2–14 days) that is **saved**, so it survives reloads.
+   Sync today's plan tasks into today's goals with one click, tick plan
+   tasks off (they stay in sync with matching goals), and ask the coach to
+   **adapt the plan** based on what you actually completed or missed
+   yesterday — it reinforces weak topics, eases off after a tough day, or
+   pushes harder after a perfect one.
+3. **Focus Timer** — run a timed study session, then check in with how it
+   felt (smooth / solid / tough / distracted). The AI replies with a short
+   coaching note and, when a plan is active, adjusts tomorrow's workload.
+4. **Daily Quiz** — Gemini writes a 3-question multiple-choice quiz from
+   what you studied today (or your most recent study material). Answer it
+   for bonus points and see which topics you missed, with a one-click
+   "add a review task" for each missed topic.
+
+### Points
+
+- Goal completed: **10 points + 1 per 10 minutes** of study
+- Focus session: **5 points + 3 per 15 minutes**
+- Quiz: **5 points per correct answer**
+- Streak: complete at least one goal on consecutive days to grow it
+
+## AI integration (Google Gemini)
+
+All AI features call Gemini (`gemini-3.5-flash-lite`) with structured JSON
+output and a response schema, so plans, adaptations, check-in replies and
+quizzes come back in a validated shape — never free-form text that has to
+be scraped. Responsible-use details:
+
+- **Honest errors.** Without a `GEMINI_API_KEY` the API returns
+  `503 {code: "NO_AI_KEY"}` and the UI shows that message. The app never
+  invents a fake plan, quiz or coach reply.
+- **Off-topic guard.** Asking for a plan about a place, a person or
+  gibberish (e.g. goal: "Pakistan") is rejected with a friendly 400
+  instead of a made-up plan.
+- **Retries.** Transient Gemini 429/500/503 responses are retried with
+  backoff before the user sees an error.
+- The API key lives only in environment variables — never in the repo.
 
 ## Tech stack
 
-- **Frontend:** React 18 + Vite (no extra chart library — the weekly chart is
-  plain CSS bars)
-- **Backend (local):** Node.js + Express, REST API in `server/index.js`
-- **Backend (live on Vercel):** Vercel Serverless Functions in `api/` — the
-  same endpoints, reusing the exact same logic (`server/lib.js` for points /
-  streaks / stats, `server/db.js` for MongoDB)
-- **Database:** MongoDB via Mongoose **when available**. If no `MONGODB_URI`
-  is set, or MongoDB can't be reached, the Express server automatically falls
-  back to local JSON file storage (`server/data.json`) — the app works fully
-  with just `npm install` and `npm run dev`, no database server needed.
-  On Vercel there is no persistent filesystem, so the serverless API does
-  **not** use file storage: without a database it honestly reports
-  `storage: "none"` on `/api/health` and returns `503 NO_DATABASE` for data
-  endpoints, and the frontend switches to demo mode (below).
-- **Demo mode:** if no backend / no database is detected, the frontend saves
-  goals in the browser with localStorage, so the site always works — it just
-  doesn't sync across devices in demo mode.
+- **Frontend:** React 19 + Vite, Lucide icons, plain CSS (weekly chart is
+  CSS bars, no chart library)
+- **Backend (live):** Vercel Serverless Functions in `api/` — 8 functions,
+  with the coach/focus/quiz routes dispatched through one `api/actions.js`
+  via `vercel.json` rewrites (Vercel Hobby allows 12 functions)
+- **Backend (local):** Express 5 + TypeScript (`server.ts`) with Vite
+  middleware, same API contract, file storage in `server/data.json`
+- **Database (live):** MongoDB Atlas via Mongoose — goals in their own
+  collection, plan/focus sessions/quizzes in a single AppState document
+- **AI:** Google Gemini API (`@google/genai`)
+- **Domain logic:** `server/study-logic.ts` — pure, dependency-free
+  points/streak/adaptation/quiz-scoring logic with unit tests, shared by
+  both backends (transpiled to `server/study-logic.js` for serverless)
+- Dates use the **Asia/Karachi** timezone so "today" matches the user's
+  day, not the server's UTC day
 
-## Deploy it live on Vercel 🚀 (frontend + serverless backend)
-
-1. Push this folder to GitHub (see below).
-2. On [vercel.com](https://vercel.com) click **Add New → Project → Import**
-   the repo.
-3. Leave the **Root Directory as the repo root** — `vercel.json` already sets
-   the build command (`npm --prefix client install && npm --prefix client run build`),
-   the output directory (`client/dist`) and the Vite framework preset.
-   ⚠️ Do **not** set the Root Directory to `client` — the `api/` serverless
-   functions live at the repo root and would be skipped.
-4. Click **Deploy**. Without any env vars the site works in demo mode
-   (goals in localStorage, per browser).
-5. Open your `*.vercel.app` URL — add a goal, check it off, and watch the
-   points and streak update.
-
-### Turn on the persistent live backend (MongoDB Atlas, free tier)
-
-Demo mode is fine for a quick look, but goals only live in one browser. For
-a real shared backend:
-
-1. Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/atlas)
-   (free M0 tier): **Create → Shared (M0) → pick a region → Create**.
-2. In Atlas: **Database Access → Add New Database User** (username +
-   password, read/write on any database), then **Network Access → Add IP
-   Address → Allow Access from Anywhere (`0.0.0.0/0`)** — Vercel's IPs
-   change, so Atlas needs this for the serverless functions to connect.
-3. **Database → Connect → Drivers → copy the connection string** — it looks
-   like `mongodb+srv://<username>:<password>@<cluster>.mongodb.net/slayyourday?retryWrites=true&w=majority`
-   (replace `<username>` / `<password>`, keep the database name
-   `slayyourday`).
-4. In Vercel: **Project → Settings → Environment Variables → add
-   `MONGODB_URI` = that connection string** (Production + Preview), then
-   **Deployments → Redeploy** so the new variable is picked up.
-5. Open the site — the demo banner should be gone, and goals now persist in
-   MongoDB for every device. Check it with `GET https://<your-app>.vercel.app/api/health`
-   → `"storage": "mongodb"`.
-
-> What Zabeeh still needs to do himself: create the Atlas account/cluster
-> and paste the `MONGODB_URI` into Vercel — the code is ready, but the
-> database credentials are his. Without them the site still works, in demo mode.
-
-### AI study plan (Google Gemini, free tier)
-
-The "AI study plan" section calls `POST /api/ai-plan`, which asks Google
-Gemini (`gemini-3.5-flash-lite`) to build a day-by-day study plan from your subject,
-goal, exam date and minutes per day, and returns it as JSON
-`{ plan: [{day, title, tasks: [], minutes}], tip }`. The plan is shown on the
-page only — it is not saved to the database.
-
-To turn it on:
-
-1. Get a free API key at [Google AI Studio](https://aistudio.google.com)
-   (**Get API Key → Create API Key** — the free tier is enough for this).
-2. In Vercel: **Project → Settings → Environment Variables → add
-   `GEMINI_API_KEY` = that key** (Production + Preview), then
-   **Deployments → Redeploy**.
-3. Locally, run with `GEMINI_API_KEY="your-key" npm run dev` (or put it in
-   a local `.env` file — never commit `.env` to GitHub; it is gitignored).
-
-Without a key the endpoint honestly returns `503 {code: "NO_AI_KEY"}` and the
-button shows that message — it never invents a fake plan. If Gemini itself
-errors, its status is passed through honestly.
-
-## How to run it locally
+## Run it locally
 
 ```bash
-# 1. Install dependencies (from the project root)
-npm run install-all
-
-# 2. Start the backend (http://localhost:5000) and frontend (http://localhost:5173)
-npm run dev
+npm install
+npm --prefix client install
+npm run dev        # Express + Vite on http://localhost:3000
 ```
 
-Then open **http://localhost:5173** in your browser. With the backend running,
-the app uses the Express API (MongoDB if `MONGODB_URI` is set, otherwise the
-local JSON file in `server/data.json`).
-
-To run each part separately:
+Optional environment variables (see `.env.example`; never commit a real
+`.env` — it is gitignored):
 
 ```bash
-npm --prefix server start          # backend only, http://localhost:5000
-npm --prefix client run dev        # frontend only, http://localhost:5173
-npm --prefix client run build      # production build of the frontend
+GEMINI_API_KEY=...   # enables the AI coach, focus check-in and quiz
+MONGODB_URI=...      # used by the Vercel serverless backend
+PORT=3000
 ```
 
-### Using MongoDB (optional)
+Checks:
 
 ```bash
-MONGODB_URI="mongodb://localhost:27017/slayyourday" npm --prefix server start
+npm test           # unit tests for the study logic (node:test)
+npm run lint       # tsc --noEmit
+npm run build      # production build of the frontend
 ```
 
-The API is identical either way — the frontend never needs to know which
-storage is in use. Check `GET http://localhost:5000/api/health` to see the
-active storage (`"mongodb"` or `"file"`).
+## Deploy on Vercel
 
-## Push to GitHub
-
-```bash
-git init
-git add .
-git commit -m "SlayYourDay — gamified study tracker for SLAY HACKS 2026"
-git branch -M main
-git remote add origin https://github.com/Zabeeh-Ullah-Dev/slayyourday.git
-git push -u origin main
-```
-
-(`node_modules/`, `dist/` and `server/data.json` are already gitignored.)
+1. Import the repo on [vercel.com](https://vercel.com) with the **repo
+   root** as Root Directory (`vercel.json` builds `client/` and deploys
+   `api/` as serverless functions).
+2. Add environment variables: `MONGODB_URI` (MongoDB Atlas connection
+   string, database `slayyourday`) and `GEMINI_API_KEY` (free key from
+   [Google AI Studio](https://aistudio.google.com)).
+3. Deploy. `GET /api/health` should return
+   `{"ok":true,"storage":"mongodb"}`. Without `MONGODB_URI` the data
+   endpoints honestly return `503 {code: "NO_DATABASE"}`.
 
 ## API
-
-Same endpoints on every deployment — Express locally, Vercel Serverless
-Functions live. `GET /api/health` reports the active storage:
-`"mongodb"`, `"file"` (Express only) or `"none"` (serverless, no database —
-demo mode). Data endpoints return `503 {code: "NO_DATABASE"}` on Vercel
-when no `MONGODB_URI` is set.
 
 | Method | Endpoint | What it does |
 | ------ | -------- | ------------ |
 | GET | `/api/health` | Server status + active storage |
-| GET | `/api/goals?date=YYYY-MM-DD&subject=Programming` | List goals (optional filters) |
+| GET | `/api/state` | Everything the UI needs: goals, stats, active plan, yesterday summary, focus sessions, quizzes |
+| GET | `/api/goals` | List goals |
 | POST | `/api/goals` | Add a goal — `{subject, task, minutes}` |
 | PUT | `/api/goals/:id` | Edit a goal |
-| PATCH | `/api/goals/:id/toggle` | Check off / un-check a goal (awards points, updates streak) |
+| PATCH | `/api/goals/:id/toggle` | Check off / un-check a goal (syncs the matching plan task) |
 | DELETE | `/api/goals/:id` | Delete a goal |
-| GET | `/api/stats` | Total points, streak, today's goals, weekly chart data |
-| POST | `/api/ai-plan` | AI study plan — `{subject, goal, examDate?, minutesPerDay?, days?}` → `{plan: [{day, title, tasks: [], minutes}], tip}`; `503 NO_AI_KEY` when `GEMINI_API_KEY` is not set |
+| GET | `/api/stats` | Points, streak, today, weekly chart, focus/quiz totals |
+| POST | `/api/ai-plan` | Generate + save an AI study plan — `{subject, goal, examDate?, minutesPerDay?, days?}` |
+| POST | `/api/ai/adapt-plan` | Adapt the saved plan based on yesterday's performance |
+| PATCH | `/api/plan/tasks/:taskId/toggle` | Tick a plan task (syncs the matching goal) |
+| POST | `/api/plan/sync-today` | Copy today's plan tasks into today's goals |
+| POST | `/api/plan/add-review-task` | Add a review task for a missed quiz topic |
+| POST | `/api/focus/checkin` | Log a focus session, get an AI coach reply + tomorrow adjustment |
+| POST | `/api/quiz/generate` | Generate a 3-question quiz from today's study topics |
+| POST | `/api/quiz/:id/submit` | Submit answers, get score + missed topics |
 
 ## Project structure
 
 ```
 slayyourday/
-├── api/                    # Vercel Serverless Functions (live backend)
-│   ├── health.js           # GET /api/health
-│   ├── goals.js            # GET/POST /api/goals
-│   ├── goals/[id].js       # PUT/DELETE /api/goals/:id
-│   ├── goals/[id]/toggle.js# PATCH /api/goals/:id/toggle
-│   ├── stats.js            # GET /api/stats
-│   ├── ai-plan.js          # POST /api/ai-plan (Gemini study-plan generator)
-│   └── _helpers.js         # Shared CORS / body / NO_DATABASE helpers (not a route)
-├── client/                 # React + Vite frontend
-│   ├── src/App.jsx         # Dashboard, goals, weekly chart, AI study plan, localStorage fallback
-│   └── src/App.css         # All styling (responsive, mobile-friendly)
+├── api/                      # Vercel Serverless Functions (live backend)
+│   ├── health.js, state.js, stats.js, goals.js, ai-plan.js
+│   ├── goals/[id].js, goals/[id]/toggle.js
+│   ├── actions.js            # Dispatcher for coach/focus/quiz routes
+│   └── _helpers.js           # Shared CORS / body / NO_DATABASE helpers
+├── client/                   # React 19 + Vite frontend
+│   └── src/
+│       ├── App.jsx, App.css, api.js
+│       └── components/       # Overview / AdaptiveCoach / FocusTimer / DailyQuiz
 ├── server/
-│   ├── lib.js              # Shared points/streak/stats logic (Express + serverless)
-│   ├── db.js               # Shared MongoDB access (cached Mongoose connection)
-│   ├── index.js            # Express API + MongoDB/file storage (local dev)
-│   └── data.json           # Local goals data (created on first run)
-├── screenshots/
-│   └── dashboard.png       # Dashboard screenshot
-├── vercel.json             # Vercel config (builds client/, deploys api/ as functions)
-└── README.md
+│   ├── study-logic.ts        # Pure domain logic (+ study-logic.test.ts)
+│   ├── ai-coach.ts           # Gemini plan / adapt / check-in / quiz
+│   ├── study-logic.js, ai-coach.js   # Transpiled copies for serverless
+│   ├── handlers/             # Coach/focus/quiz handlers behind actions.js
+│   ├── db.js, state.js       # MongoDB access + hydrated state for the UI
+│   └── store.ts              # Local file storage for server.ts
+├── server.ts                 # Local Express + TypeScript server
+└── vercel.json               # Build config + route rewrites
 ```
 
-## Screenshots
+## Known limitations
 
-![SlayYourDay dashboard](screenshots/dashboard.png)
+- **Single shared workspace.** There are no user accounts yet, so everyone
+  who opens the live demo shares one set of goals and one plan. Per-user
+  auth is the first thing to add after the hackathon.
+- AI features need a Gemini key; without one they report `NO_AI_KEY`
+  honestly instead of faking results.
 
 ## Future ideas
 
+- User accounts so every student gets their own plan and streak
 - Reminders / notifications for study time
-- Leaderboard with friends
-- Badges for 7-day, 30-day and 100-day streaks
-- Subject-wise stats and focus timer
+- Leaderboard with friends and streak badges (7 / 30 / 100 days)
+- Subject-wise stats and spaced-repetition scheduling for missed topics
