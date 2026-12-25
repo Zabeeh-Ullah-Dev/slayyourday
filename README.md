@@ -2,7 +2,11 @@
 
 **Built for SLAY HACKS 2026** by [Zabeeh Ullah](https://github.com/Zabeeh-Ullah-Dev).
 
+## Live Demo
+
 **Live demo:** https://slayyourday.vercel.app
+
+> Note: the live deployment currently runs in demo mode because no `MONGODB_URI` is configured in Vercel, so data is not persistent across visitors or sessions yet.
 
 SlayYourDay turns studying into a game with an AI coach that actually
 remembers yesterday. Set daily study goals, check them off for points, keep
